@@ -4,6 +4,8 @@ Gaze state machine (monitor is "home"):
   - MONITOR -> LAPTOP only when p(laptop) stays >= laptop_enter_prob for laptop_dwell_ms
     (laptop_dwell_typing_ms shortly after a key press). Head angles well outside what
     calibration saw on the laptop, such as looking down at the keyboard, never count.
+    The longer hold also applies just after the head was below that area, so passing
+    the laptop on the way back up from the keyboard doesn't count.
   - LAPTOP -> MONITOR when p(laptop) stays <= laptop_exit_prob for monitor_dwell_ms,
     or when no face is seen for no_face_to_monitor_ms (looking away from the
     camera almost always means looking at the monitor).
@@ -44,6 +46,7 @@ QUICK_NO_FACE_MS = 150     # quick jump: face gone this long counts as "monitor"
 FRESH_FRAME_S = 0.3        # quick jump: only trust a frame this recent
 PREVIEW_WIDTH = 320
 TYPING_RECENT_S = 1.5      # input this recent means "typing": use laptop_dwell_typing_ms
+BELOW_RECENT_S = 1.0       # so does a look that starts this soon after the head was below the laptop
 RANGE_LOG_INTERVAL_S = 5.0  # at most one "outside the laptop area" log line per this
 
 
@@ -88,6 +91,7 @@ class Engine:
         self._p_time = 0.0
         self._outside_laptop = False  # latest frame is past the calibrated laptop area
         self._range_logged_at = float("-inf")
+        self._below_laptop_at = float("-inf")  # last frame pitched below the laptop area
         self._last_key_time = 0.0   # last keyboard/click/wheel input (not mouse movement)
         self._jumped_at = 0.0
         self._last_pos: dict[str, tuple[int, int]] = {}
@@ -202,10 +206,14 @@ class Engine:
         return (self.cfg.typing_guard
                 and (now - self._last_key_time) * 1000 < self.cfg.typing_guard_ms)
 
-    def _laptop_dwell_ms(self, now: float) -> int:
-        """How long a look at the laptop must hold: longer shortly after keyboard input."""
+    def _laptop_dwell_ms(self, look_started: float) -> int:
+        """How long a look at the laptop must hold: longer if there was keyboard input
+        shortly before the look started (or during it), or if the head had just been
+        below the laptop area."""
         cfg = self.cfg
-        if now - self._last_key_time < TYPING_RECENT_S:
+        # Measured from the start of the look, so the hold can't shrink while it runs.
+        if (look_started - self._last_key_time < TYPING_RECENT_S
+                or look_started - self._below_laptop_at < BELOW_RECENT_S):
             return max(cfg.laptop_dwell_ms, cfg.laptop_dwell_typing_ms)
         return cfg.laptop_dwell_ms
 
@@ -351,6 +359,8 @@ class Engine:
             else:
                 wanted = MONITOR if self.p_smooth <= cfg.laptop_exit_prob else LAPTOP
 
+            if model.below_laptop_range(feats, cfg.laptop_range_margin_deg):
+                self._below_laptop_at = now
             self._outside_laptop = model.outside_laptop_range(feats, cfg.laptop_range_margin_deg)
             if self._outside_laptop and self.state == MONITOR and wanted == LAPTOP:
                 wanted = MONITOR  # e.g. looking at the keyboard: stay where we are
@@ -368,7 +378,8 @@ class Engine:
             if self._pending != wanted:
                 self._pending = wanted
                 self._pending_since = now
-            dwell = self._laptop_dwell_ms(now) if wanted == LAPTOP else cfg.monitor_dwell_ms
+            dwell = (self._laptop_dwell_ms(self._pending_since) if wanted == LAPTOP
+                     else cfg.monitor_dwell_ms)
             if (now - self._pending_since) * 1000 >= dwell:
                 self._transition(wanted, f"p={self.p_smooth:.2f}")
             elif face_changed:

@@ -120,7 +120,8 @@ class Config:
     laptop_dwell_ms: int = 150        # must look at laptop this long
     monitor_dwell_ms: int = 200       # must look at monitor this long
     # Looks at the keyboard mostly happen mid-typing, so for a moment after a key
-    # press the laptop needs a longer hold (never shorter than laptop_dwell_ms).
+    # press, or after the head was below the laptop area, the laptop needs a longer
+    # hold (never shorter than laptop_dwell_ms).
     laptop_dwell_typing_ms: int = 600
     # Head angles further than this past what calibration saw on the laptop don't
     # count as looking at it (needs a calibration that recorded the range).

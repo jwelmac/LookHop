@@ -104,6 +104,15 @@ class GazeModel:
                 return True
         return False
 
+    def below_laptop_range(self, features, margin: float) -> bool:
+        """True if the head is pitched more than `margin` degrees further down than
+        calibration saw on the laptop (positive pitch is down): toward the keyboard.
+        Always False for profiles without a recorded range.
+        """
+        if not self.laptop_range:
+            return False
+        return bool(features[FEATURE_NAMES.index("pitch")] > self.laptop_range["pitch"][1] + margin)
+
     def logit(self, X) -> np.ndarray:
         X = np.atleast_2d(np.asarray(X, float))
         return self.head.logit(X[:, HEAD]) + self.iris_weight * self.iris.logit(X[:, IRIS])

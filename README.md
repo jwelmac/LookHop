@@ -159,7 +159,7 @@ powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1
 | `fps` / `idle_fps` | 15 / 5 | Analysis rate with / without a face in view |
 | `laptop_enter_prob` / `laptop_exit_prob` | 0.70 / 0.35 | Switching thresholds (hysteresis) |
 | `laptop_dwell_ms` / `monitor_dwell_ms` | 150 / 200 | How long a look must hold before it counts |
-| `laptop_dwell_typing_ms` | 600 | Hold before the laptop for 1.5 s after keyboard (or click / scroll) input, so a glance at the keys doesn't count |
+| `laptop_dwell_typing_ms` | 600 | Hold before the laptop for looks that start within 1.5 s of keyboard (or click / scroll) input, or have input during them, and for looks that start within 1 s of your head being below the laptop area (on the way back up from the keys) |
 | `laptop_range_margin_deg` | 5 | How far (degrees) your head may turn past what calibration saw on the laptop and still count as looking at it. Recalibrate once to record that area |
 | `no_face_to_monitor_ms` | 500 | Face lost this long means monitor |
 | `move_start_gap_ms` | 150 | Mouse mode: mouse must be still this long before a move counts as reaching for it |
