@@ -1,6 +1,6 @@
 name: Build & release
 
-# Push a tag like v0.1.0 to build every supported OS and publish a GitHub Release.
+# Push a tag like v1.1.0 to build every supported OS and publish a GitHub Release.
 # "Run workflow" (manual) builds without releasing - handy for testing a branch.
 on:
   push:
