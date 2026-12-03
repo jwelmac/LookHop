@@ -119,6 +119,7 @@ class Config:
     laptop_exit_prob: float = 0.35
     laptop_dwell_ms: int = 150        # must look at laptop this long
     monitor_dwell_ms: int = 200       # must look at monitor this long
+    # The next two settings apply only when the monitor is above the laptop.
     # Looks at the keyboard mostly happen mid-typing, so for a moment after a key
     # press, or after the head was below the laptop area, the laptop needs a longer
     # hold (never shorter than laptop_dwell_ms).
